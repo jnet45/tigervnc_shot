@@ -51,8 +51,8 @@ jobs:
       - name: 編譯
         run: |
           cd src
-          cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD_LIBRARIES="-lz"
-          cmake --build build --target vncviewer
+          cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_NETTLE=OFF -DCMAKE_CXX_STANDARD_LIBRARIES="-lz"
+          cmake --build build --target vncviewer -- -k 0
 
       - name: 整理成品 (exe 加上需要的 DLL)
         run: |
