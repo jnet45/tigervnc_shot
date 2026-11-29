@@ -48,6 +48,15 @@ jobs:
           grep -q screenshotSec src/vncviewer/vncviewer.cxx
           echo "patch applied OK"
 
+      - name: 修正新版 MinGW 的 close/closesocket 衝突
+        run: |
+          F=src/common/rdr/FdInStream.cxx
+          grep -n "closesocket" "$F"
+          sed -i 's|^#define close closesocket|#include <unistd.h>\n#include <io.h>\n#define close closesocket|' "$F"
+          grep -q "include <io.h>" "$F"
+          echo "--- 修改後 ---"
+          grep -n -B3 -A1 "define close closesocket" "$F"
+
       - name: 編譯
         run: |
           cd src
