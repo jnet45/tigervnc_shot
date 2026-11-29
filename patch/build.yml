@@ -1,0 +1,67 @@
+name: build-vncviewer
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: 取得你的 repo (patch 資料夾內有 3 個改好的檔)
+        uses: actions/checkout@v4
+
+      - name: 取得 TigerVNC 1.16.2 原始碼
+        uses: actions/checkout@v4
+        with:
+          repository: TigerVNC/tigervnc
+          ref: v1.16.2
+          path: src
+
+      - name: 安裝 MSYS2 與編譯套件
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-toolchain
+            mingw-w64-x86_64-cmake
+            make
+            mingw-w64-x86_64-fltk
+            mingw-w64-x86_64-gnutls
+            mingw-w64-x86_64-zlib
+            mingw-w64-x86_64-libjpeg-turbo
+            mingw-w64-x86_64-pixman
+            mingw-w64-x86_64-gettext-tools
+            mingw-w64-x86_64-gettext-runtime
+
+      - name: 覆蓋 3 個檔 + 確認放對
+        run: |
+          cp patch/CConn.cxx patch/CConn.h patch/vncviewer.cxx src/vncviewer/
+          grep -q ssWritePNG src/vncviewer/CConn.cxx
+          grep -q screenshotSec src/vncviewer/vncviewer.cxx
+          echo "patch applied OK"
+
+      - name: 編譯
+        run: |
+          mkdir -p src/build
+          cd src/build
+          cmake -G "MSYS Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD_LIBRARIES="-lz" ..
+          make vncviewer -j4
+
+      - name: 整理成品 (exe 加上需要的 DLL)
+        run: |
+          mkdir -p dist
+          EXE=$(find src/build -name vncviewer.exe | head -n1)
+          cp "$EXE" dist/vncviewer64-1.16.2.exe
+          ldd dist/vncviewer64-1.16.2.exe | grep -i mingw64 | awk '{print $3}' | xargs -I{} cp "{}" dist/
+          ls -la dist
+
+      - name: 上傳成品
+        uses: actions/upload-artifact@v4
+        with:
+          name: vncviewer-1.16.2-screenshot
+          path: dist/*
