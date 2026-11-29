@@ -21,22 +21,25 @@ jobs:
           ref: v1.16.2
           path: src
 
-      - name: 安裝 MSYS2 與編譯套件
+      - name: 安裝 MSYS2 與編譯套件 (UCRT64)
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-x86_64-toolchain
-            mingw-w64-x86_64-cmake
-            make
-            mingw-w64-x86_64-fltk
-            mingw-w64-x86_64-gnutls
-            mingw-w64-x86_64-zlib
-            mingw-w64-x86_64-libjpeg-turbo
-            mingw-w64-x86_64-pixman
-            mingw-w64-x86_64-gettext-tools
-            mingw-w64-x86_64-gettext-runtime
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-fltk1.3
+            mingw-w64-ucrt-x86_64-gnutls
+            mingw-w64-ucrt-x86_64-nettle
+            mingw-w64-ucrt-x86_64-gmp
+            mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-libjpeg-turbo
+            mingw-w64-ucrt-x86_64-pixman
+            mingw-w64-ucrt-x86_64-libiconv
+            mingw-w64-ucrt-x86_64-gettext-tools
+            mingw-w64-ucrt-x86_64-gettext-runtime
 
       - name: 覆蓋 3 個檔 + 確認放對
         run: |
@@ -47,17 +50,16 @@ jobs:
 
       - name: 編譯
         run: |
-          mkdir -p src/build
-          cd src/build
-          cmake -G "MSYS Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD_LIBRARIES="-lz" ..
-          make vncviewer -j4
+          cd src
+          cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD_LIBRARIES="-lz"
+          cmake --build build --target vncviewer
 
       - name: 整理成品 (exe 加上需要的 DLL)
         run: |
           mkdir -p dist
           EXE=$(find src/build -name vncviewer.exe | head -n1)
           cp "$EXE" dist/vncviewer64-1.16.2.exe
-          ldd dist/vncviewer64-1.16.2.exe | grep -i mingw64 | awk '{print $3}' | xargs -I{} cp "{}" dist/
+          ldd dist/vncviewer64-1.16.2.exe | grep -i ucrt64 | awk '{print $3}' | xargs -I{} cp "{}" dist/
           ls -la dist
 
       - name: 上傳成品
